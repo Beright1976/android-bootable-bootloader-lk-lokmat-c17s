@@ -83,7 +83,7 @@ ASMFLAGS := -DASSEMBLY
 LDFLAGS :=
 
 CFLAGS += -ffunction-sections -fdata-sections
-LDFLAGS += -gc-sections
+LDFLAGS += -gc-sections -Map=$(OUTELF).map
 
 # top level rule
 all:: $(OUTBIN) $(OUTELF).lst $(OUTELF).debug.lst $(OUTELF).sym $(OUTELF).size
@@ -294,15 +294,15 @@ $(CONFIGHEADER): configheader
 
 LAST_COMMIT_HASH := $(shell git log -1 --pretty=format:%h)
 LAST_COMMIT_DATE := $(shell git log -1 --date=format:'%Y%m%d%H%M%S' --pretty=format:"%cd")
-BUILD_DATE := $(shell date +'%Y%m%d%H%M%S')
+BUILD_DATE ?= $(LAST_COMMIT_DATE)
 $(VERSIONHEADER): versionheader
 	@$(MKDIR)
 	@echo generating $@
 	@rm -f $(VERSIONHEADER).tmp; \
 	echo \#ifndef __VERSION_H > $(VERSIONHEADER).tmp; \
 	echo \#define __VERSION_H >> $(VERSIONHEADER).tmp; \
-	echo "/* LK_VER_TAG = <PROJECT>-<LAST_COMMIT_HASH>-<LAST_COMMIT_DATE>-<BUILD_DATE> */" >> $(VERSIONHEADER).tmp; \
-	echo "#define LK_VER_TAG \"$(PROJECT)-$(LAST_COMMIT_HASH)-$(LAST_COMMIT_DATE)-$(BUILD_DATE)\"" >> $(VERSIONHEADER).tmp; \
+	echo "/* LK_VER_TAG = <PROJECT>-<LAST_COMMIT_HASH>-<BUILD_DATE> */" >> $(VERSIONHEADER).tmp; \
+	echo "#define LK_VER_TAG \"$(PROJECT)-$(LAST_COMMIT_HASH)-$(BUILD_DATE)\"" >> $(VERSIONHEADER).tmp; \
 	echo "#define PROJECT \"$(PROJECT)\"" >> $(VERSIONHEADER).tmp; \
 	echo \#endif >> $(VERSIONHEADER).tmp; \
 	if [ -f "$(VERSIONHEADER)" ]; then \

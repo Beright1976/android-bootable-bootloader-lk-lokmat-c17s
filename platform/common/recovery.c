@@ -79,22 +79,26 @@ static int mboot_recovery_set_misc(uint32_t *misc_addr, uint32_t size)
 {
 	long len;
 	uint32_t begin;
+	const char *part_name = "para";
 
-	dprintf(INFO,"[mboot_recovery_load_misc]: size is %u\n", size);
-	dprintf(INFO,"[mboot_recovery_load_misc]: misc_addr is 0x%x\n",
+	dprintf(INFO,"[mboot_recovery_set_misc]: size is %u\n", size);
+	dprintf(INFO,"[mboot_recovery_set_misc]: misc_addr is 0x%x\n",
 		(uint32_t)misc_addr);
 
-	if (partition_exists("misc") == PART_NOT_EXIST)
-		return -ENOENT;
+	if (partition_exists(part_name) == PART_NOT_EXIST) {
+		part_name = "misc";
+		if (partition_exists(part_name) == PART_NOT_EXIST)
+			return -ENOENT;
+	}
 
 	begin = get_timer(0);
 
-	len = partition_write("misc", 0, (uchar *)misc_addr, (size_t)size);
+	len = partition_write(part_name, 0, (uchar *)misc_addr, (size_t)size);
 	if (len < 0)
 		return -EIO;
 
-	dprintf(INFO,"[%s] Set misc partition to 0x%08x (%d bytes in %lu ms)\n",
-		MODULE_NAME, (uint32_t)misc_addr, size, get_timer(begin));
+	dprintf(INFO,"[%s] Set %s partition to 0x%08x (%d bytes in %lu ms)\n",
+		MODULE_NAME, part_name, (uint32_t)misc_addr, size, get_timer(begin));
 
 	return 0;
 }
@@ -120,8 +124,9 @@ BOOL recovery_set_fastboot_cmd(void)
 		return FALSE;
 	}
 
-	memset(misc_msg.command, '\0', strlen("boot-fastboot") + 1);
-	strncpy(misc_msg.command, "boot-fastboot", strlen("boot-fastboot"));
+	memset(pdata, 0, size);
+	memset(&misc_msg, 0, sizeof(misc_msg));
+	strncpy(misc_msg.command, "boot-fastboot", sizeof(misc_msg.command) - 1);
 
 #if !defined(MTK_EMMC_SUPPORT) && !defined(MTK_UFS_SUPPORT) // eMMC did not need 2048 byte offset
 #ifndef MTK_COMBO_NAND_SUPPORT
