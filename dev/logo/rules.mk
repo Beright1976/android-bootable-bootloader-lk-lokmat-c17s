@@ -221,6 +221,7 @@ endif
 
 endif
 
+ifneq ($(wildcard $(BOOT_LOGO_DIR)/$(BASE_LOGO)),)
 GENERATED += \
             $(BOOT_LOGO_RESOURCE) \
             $(LOGO_IMAGE) \
@@ -228,6 +229,9 @@ GENERATED += \
 
 
 all:: $(LOGO_IMAGE)
+else
+LOGO_IMAGE :=
+endif
 
 $(LOGO_IMAGE):$(MKIMG) $(BOOT_LOGO_RESOURCE)
 	@echo "MKING $(LOGO_IMAGE) start"
