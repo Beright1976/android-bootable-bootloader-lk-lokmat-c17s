@@ -36,6 +36,7 @@
 #include <string.h>
 #include <recovery.h>
 #include <platform/boot_mode.h>
+#include <platform/mt_gpt.h>
 #include <part_interface.h>
 #include <platform/errno.h>
 //#include <platform/partition.h>
@@ -75,7 +76,7 @@ static void dump_data(const char *data, int len)
 }
 #endif
 
-static int mboot_recovery_set_misc(uint32_t *misc_addr, uint32_t size)
+static int mboot_recovery_set_misc(unsigned char *misc_addr, uint32_t size)
 {
 	long len;
 	uint32_t begin;
