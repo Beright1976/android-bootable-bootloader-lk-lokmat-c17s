@@ -30,7 +30,9 @@ OBJS += \
 	$(LOCAL_DIR)/mtransfer/bulk_process.o \
 	$(LOCAL_DIR)/mtransfer/sparse_state_machine.o \
 	$(LOCAL_DIR)/mtransfer/transfer_parallel.o
+ifneq ($(MTK_ULTRA_FLASH), no)
 DEFINES += MTK_ULTRA_FLASH
+endif
 INCLUDES += -I$(LOCAL_DIR)/mtransfer
 ifeq ($(MTK_TLC_NAND_SUPPORT),yes)
 OBJS += \
