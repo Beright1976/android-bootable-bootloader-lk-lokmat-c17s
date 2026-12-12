@@ -1,0 +1,6 @@
+build-*/
+out/
+*.o
+*.d
+*.a.tmp
+LK_BRINGUP_SESSION_HANDOFF.md
