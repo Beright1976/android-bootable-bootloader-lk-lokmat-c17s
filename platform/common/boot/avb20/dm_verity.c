@@ -110,8 +110,14 @@ void dm_verity_handler(AvbHashtreeErrorMode hashtree_error_mode)
 
 void get_hash_tree_error_mode(uint32_t *hashtree_error_mode)
 {
-#ifdef AVB_PERSIST_VALUE_SUPPORT
+#if defined(AVB_PERSIST_VALUE_SUPPORT) && !defined(PROJECT_BLACK_BOXX_READONLY_PERSIST)
 	*hashtree_error_mode = AVB_HASHTREE_ERROR_MODE_MANAGED_RESTART_AND_EIO;
+#elif defined(PROJECT_BLACK_BOXX_READONLY_PERSIST)
+	/* Read-only AvbOps (write_persistent_value == NULL): libavb requires a
+	 * non-managed hashtree error mode; RESTART preserves dm-verity enforcement
+	 * without writing persistent seccfg state.
+	 */
+	*hashtree_error_mode = AVB_HASHTREE_ERROR_MODE_RESTART;
 #else
 	*hashtree_error_mode = AVB_HASHTREE_ERROR_MODE_RESTART_AND_INVALIDATE;
 #endif

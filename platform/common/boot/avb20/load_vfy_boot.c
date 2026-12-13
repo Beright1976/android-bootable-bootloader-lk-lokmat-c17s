@@ -297,6 +297,24 @@ static uint32_t avb_cmdline_postprocessing(char *cmdline, void *fdt)
 	return ret;
 }
 
+#ifdef PROJECT_BLACK_BOXX_READONLY_PERSIST
+static bool avb_error_permitted_when_unlocked(AvbSlotVerifyResult res,
+					      AvbSlotVerifyData *slot_data)
+{
+	if (slot_data == NULL)
+		return false;
+	switch (res) {
+	case AVB_SLOT_VERIFY_RESULT_ERROR_VERIFICATION:
+	case AVB_SLOT_VERIFY_RESULT_ERROR_PUBLIC_KEY_REJECTED:
+	case AVB_SLOT_VERIFY_RESULT_ERROR_ROLLBACK_INDEX:
+		return true;
+	default:
+		/* Never mask structural, I/O, OOM, or invalid-argument errors */
+		return false;
+	}
+}
+#endif
+
 static uint32_t boot_post_processing(AvbOps *ops, uint32_t bootimg_type,
 				     AvbSlotVerifyData *slot_data)
 {
@@ -499,8 +517,16 @@ int load_vfy_boot(uint32_t bootimg_type, uint32_t addr)
 				      hashtree_error_mode,
 				      &slot_data);
 
+#ifdef PROJECT_BLACK_BOXX_READONLY_PERSIST
+		if ((avb_flag & AVB_SLOT_VERIFY_FLAGS_ALLOW_VERIFICATION_ERROR) &&
+		    avb_error_permitted_when_unlocked(avb_ret, slot_data)) {
+			pal_log_err("[avb] unlocked recovery: permitting verification error %d\n", avb_ret);
+			avb_ret = AVB_SLOT_VERIFY_RESULT_OK;
+		}
+#else
 		if (avb_flag & AVB_SLOT_VERIFY_FLAGS_ALLOW_VERIFICATION_ERROR)
 			avb_ret = AVB_SLOT_VERIFY_RESULT_OK;
+#endif
 
 		if (avb_ret != AVB_SLOT_VERIFY_RESULT_OK)
 			goto end;
@@ -515,8 +541,16 @@ int load_vfy_boot(uint32_t bootimg_type, uint32_t addr)
 				      hashtree_error_mode,
 				      &slot_data);
 
+#ifdef PROJECT_BLACK_BOXX_READONLY_PERSIST
+		if ((avb_flag & AVB_SLOT_VERIFY_FLAGS_ALLOW_VERIFICATION_ERROR) &&
+		    avb_error_permitted_when_unlocked(avb_ret, slot_data)) {
+			pal_log_err("[avb] unlocked boot: permitting verification error %d\n", avb_ret);
+			avb_ret = AVB_SLOT_VERIFY_RESULT_OK;
+		}
+#else
 		if (avb_flag & AVB_SLOT_VERIFY_FLAGS_ALLOW_VERIFICATION_ERROR)
 			avb_ret = AVB_SLOT_VERIFY_RESULT_OK;
+#endif
 
 		if (avb_ret != AVB_SLOT_VERIFY_RESULT_OK)
 			goto end;
