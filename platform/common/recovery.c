@@ -95,10 +95,13 @@ static int mboot_recovery_set_misc(unsigned char *misc_addr, uint32_t size)
 	begin = get_timer(0);
 
 	len = partition_write(part_name, 0, (uchar *)misc_addr, (size_t)size);
-	if (len < 0)
+	if (len != (long)size) {
+		dprintf(CRITICAL, "[%s] Short/failed write to %s: wrote %ld expected %u\n",
+			MODULE_NAME, part_name, len, size);
 		return -EIO;
+	}
 
-	dprintf(INFO,"[%s] Set %s partition to 0x%08x (%d bytes in %lu ms)\n",
+	dprintf(INFO,"[%s] Set %s partition to 0x%08x (%u bytes in %lu ms)\n",
 		MODULE_NAME, part_name, (uint32_t)misc_addr, size, get_timer(begin));
 
 	return 0;
@@ -106,16 +109,12 @@ static int mboot_recovery_set_misc(unsigned char *misc_addr, uint32_t size)
 
 BOOL recovery_set_fastboot_cmd(void)
 {
-	struct misc_message misc_msg;
-	struct misc_message *pmisc_msg = &misc_msg;
+	struct bootloader_message bcb;
 #if !defined(MTK_EMMC_SUPPORT) && !defined(MTK_UFS_SUPPORT)
 #ifndef MTK_COMBO_NAND_SUPPORT
 	const unsigned int size = (devinfo.pagesize) * MISC_PAGES;
 #else
 	const unsigned int size = mtk_nand_page_size() * MISC_PAGES;
-#endif
-#else
-	const unsigned int size = 2048 * MISC_PAGES;
 #endif
 	unsigned char *pdata;
 	int ret;
@@ -126,27 +125,31 @@ BOOL recovery_set_fastboot_cmd(void)
 	}
 
 	memset(pdata, 0, size);
-	memset(&misc_msg, 0, sizeof(misc_msg));
-	strncpy(misc_msg.command, "boot-fastboot", sizeof(misc_msg.command) - 1);
+	memset(&bcb, 0, sizeof(bcb));
+	strncpy(bcb.command, "boot-fastboot", sizeof(bcb.command) - 1);
 
-#if !defined(MTK_EMMC_SUPPORT) && !defined(MTK_UFS_SUPPORT) // eMMC did not need 2048 byte offset
 #ifndef MTK_COMBO_NAND_SUPPORT
-	memcpy(&pdata[(devinfo.pagesize) * MISC_COMMAND_PAGE], pmisc_msg, sizeof(misc_msg));
+	memcpy(&pdata[(devinfo.pagesize) * MISC_COMMAND_PAGE], &bcb, sizeof(bcb));
 #else
-	memcpy(&pdata[(mtk_nand_page_size()) * MISC_COMMAND_PAGE], pmisc_msg, sizeof(misc_msg));
-#endif
-#else
-	memcpy(pdata, pmisc_msg, sizeof(misc_msg));
+	memcpy(&pdata[(mtk_nand_page_size()) * MISC_COMMAND_PAGE], &bcb, sizeof(bcb));
 #endif
 
 	ret = mboot_recovery_set_misc(pdata, size);
-	if (ret < 0) {
-		free(pdata);
-		return FALSE;
-	}
-
 	free(pdata);
-	return TRUE;
+	return (ret < 0) ? FALSE : TRUE;
+#else
+	/* AOSP 10 bootloader_message occupies strictly bytes [0..2047];
+	 * VENDOR_SPACE_OFFSET_IN_MISC begins at byte 2048 and MUST NOT be overwritten.
+	 */
+	const unsigned int size = sizeof(struct bootloader_message);
+	int ret;
+
+	memset(&bcb, 0, sizeof(bcb));
+	strncpy(bcb.command, "boot-fastboot", sizeof(bcb.command) - 1);
+
+	ret = mboot_recovery_set_misc((unsigned char *)&bcb, size);
+	return (ret < 0) ? FALSE : TRUE;
+#endif
 }
 
 BOOL recovery_check_command_trigger(void)
