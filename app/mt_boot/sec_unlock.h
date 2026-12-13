@@ -37,7 +37,11 @@
 #define _SEC_UNLOCK_H_
 
 void fastboot_oem_unlock(const char *arg, void *data, unsigned sz);
+#ifdef PROJECT_BLACK_BOXX_DISABLE_RELOCK
+void fastboot_oem_lock_disabled(const char *arg, void *data, unsigned sz);
+#else
 void fastboot_oem_lock(const char *arg, void *data, unsigned sz);
+#endif
 void fastboot_get_unlock_ability(const char *arg, void *data, unsigned sz);
 
 #endif

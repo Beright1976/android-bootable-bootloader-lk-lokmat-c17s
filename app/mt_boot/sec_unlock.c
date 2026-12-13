@@ -204,6 +204,7 @@ _fail:
 	return ret;
 }
 
+#ifndef PROJECT_BLACK_BOXX_DISABLE_RELOCK
 static int fastboot_oem_lock_chk()
 {
 #define TRY_LOCK 1
@@ -237,6 +238,7 @@ _image_verify_fail:
 _erase_data_fail:
 	return ret;
 }
+#endif
 
 
 void unlock_warranty(void)
@@ -259,6 +261,7 @@ void unlock_warranty(void)
 
 }
 
+#ifndef PROJECT_BLACK_BOXX_DISABLE_RELOCK
 void lock_warranty(void)
 {
 	video_clean_screen();
@@ -275,6 +278,7 @@ void lock_warranty(void)
 	video_printf("Yes (Volume UP):Lock bootloader.\n\n");
 	video_printf("No (Volume Down):Do not lock bootloader.\n\n");
 }
+#endif
 
 void fastboot_get_unlock_ability(const char *arg, void *data, unsigned sz)
 {
@@ -395,6 +399,16 @@ void fastboot_oem_unlock(const char *arg, void *data, unsigned sz)
 	return;
 }
 
+#ifdef PROJECT_BLACK_BOXX_DISABLE_RELOCK
+void fastboot_oem_lock_disabled(const char *arg, void *data, unsigned sz)
+{
+	(void)arg;
+	(void)data;
+	(void)sz;
+	dprintf(CRITICAL, "[BLACK_BOXX] fastboot flashing lock rejected: permanently unlocked platform\n");
+	fastboot_fail("bootloader relocking disabled (permanently unlocked Black Boxx)");
+}
+#else
 void fastboot_oem_lock(const char *arg, void *data, unsigned sz)
 {
 	int ret = B_OK;
@@ -447,4 +461,5 @@ void fastboot_oem_lock(const char *arg, void *data, unsigned sz)
 
 	return;
 }
+#endif
 

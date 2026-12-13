@@ -33,7 +33,7 @@ LCM_HEIGHT := 640
 CUSTOM_LK_LCM="lk_st7701S_V3_480X640_dsi_vdo"
 BOOT_LOGO := wvga
 
-# Verified Boot / AVB 2.0 & Persistent-Write Safety
+# Verified Boot / AVB 2.0 & Persistent-Write Safety (permanently unlocked research platform)
 MTK_SECURITY_SW_SUPPORT = yes
 MTK_VERIFIED_BOOT_SUPPORT = yes
 MTK_SEC_FASTBOOT_UNLOCK_SUPPORT = yes
@@ -41,6 +41,8 @@ MTK_SECURITY_ANTI_ROLLBACK := no
 MTK_OTP_FRAMEWORK_V2 := no
 MTK_EFUSE_WRITER_SUPPORT = no
 MTK_ULTRA_FLASH := no
+DEFINES += PROJECT_BLACK_BOXX_READONLY_PERSIST
+DEFINES += PROJECT_BLACK_BOXX_DISABLE_RELOCK
 
 # Coprocessors, ATF SMC & Modem
 SPM_FW_USE_PARTITION = yes

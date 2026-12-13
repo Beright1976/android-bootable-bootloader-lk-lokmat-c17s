@@ -850,7 +850,11 @@ int fastboot_init(void *base, unsigned size)
 	fastboot_register("boot", cmd_boot, TRUE, TRUE);
 	/* command rename */
 	fastboot_register("flashing unlock",fastboot_oem_unlock, TRUE, FALSE);
+#ifdef PROJECT_BLACK_BOXX_DISABLE_RELOCK
+	fastboot_register("flashing lock",fastboot_oem_lock_disabled, TRUE, FALSE);
+#else
 	fastboot_register("flashing lock",fastboot_oem_lock, TRUE, FALSE);
+#endif
 	fastboot_register("flashing get_unlock_ability", fastboot_get_unlock_ability, TRUE, FALSE);
 #endif
 	fastboot_register("oem get_socid", fastboot_get_socid, TRUE, FALSE);
