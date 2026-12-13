@@ -246,7 +246,7 @@ uint32_t write_persist_value(AvbOps *ops, char *part_name)
 {
 	uint32_t ret = 0;
 
-#if defined(MTK_SECURITY_SW_SUPPORT) && defined(AVB_PERSIST_VALUE_SUPPORT)
+#if defined(MTK_SECURITY_SW_SUPPORT) && defined(AVB_PERSIST_VALUE_SUPPORT) && !defined(PROJECT_BLACK_BOXX_READONLY_PERSIST)
 	uint32_t persist_des_idx = 0;
 	uint64_t curr_offset = 0;
 	uint64_t part_sz = 0;
@@ -370,6 +370,9 @@ uint32_t write_persist_value(AvbOps *ops, char *part_name)
 end:
 	if (tmp_buf != NULL)
 		avb_free(tmp_buf);
+#else
+	PAL_UNUSED_PARAM(ops);
+	PAL_UNUSED_PARAM(part_name);
 #endif
 
 	return ret;
@@ -461,9 +464,13 @@ uint32_t init_persist_value(AvbOps *ops, char *part_name, uint64_t offset)
 	avb_memset(g_persist_des, 0x0, sizeof(PersistDescriptor) * MAX_PERSIST_TAG_SZ);
 
 	if (!persist_exist) {
+#ifdef PROJECT_BLACK_BOXX_READONLY_PERSIST
+		pal_log_info("[AVB] Read-only persist mode: skipping create_persist_area on %s\n", part_name);
+#else
 		ret = create_persist_area(ops, part_name, abs_offset, (char *)buf);
 		if (ret)
 			goto end;
+#endif
 	} else {
 		ret = parse_persist_value((char *)buf, g_pre_alloc_sz);
 		if (ret) {

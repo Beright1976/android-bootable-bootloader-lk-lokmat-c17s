@@ -544,7 +544,11 @@ AvbOps ops = {
 #else
 	.get_preloaded_partition = NULL,
 #endif
+#ifdef PROJECT_BLACK_BOXX_READONLY_PERSIST
+	.write_to_partition = NULL,
+#else
 	.write_to_partition = avb_hal_write_to_partition,
+#endif
 	.validate_vbmeta_public_key = avb_hal_verify_public_key,
 	.read_rollback_index = avb_hal_read_rollback_index,
 	.write_rollback_index = avb_hal_write_rollback_index,
@@ -553,7 +557,11 @@ AvbOps ops = {
 	.get_size_of_partition = avb_hal_get_size_of_partition,
 #ifdef AVB_PERSIST_VALUE_SUPPORT
 	.read_persistent_value = avb_hal_read_persistent_value,
+#ifdef PROJECT_BLACK_BOXX_READONLY_PERSIST
+	.write_persistent_value = NULL
+#else
 	.write_persistent_value = avb_hal_write_persistent_value
+#endif
 #else
 	.read_persistent_value = NULL,
 	.write_persistent_value = NULL
