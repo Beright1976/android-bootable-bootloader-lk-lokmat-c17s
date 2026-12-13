@@ -49,7 +49,6 @@
 #include <platform/mt_leds.h>
 #include <printf.h>
 #include <sys/types.h>
-#include <target/cust_battery.h>
 #include <libfdt.h>
 #include <lk_builtin_dtb.h>
 #include "mt_pumpexpress.h"

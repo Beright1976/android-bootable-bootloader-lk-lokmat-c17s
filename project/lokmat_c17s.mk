@@ -12,7 +12,12 @@ MTK_SMI_SUPPORT = yes
 DEFINES += MTK_NEW_COMBO_EMMC_SUPPORT
 DEFINES += MTK_GPT_SCHEME_SUPPORT
 
-# Power, MT6357 + MT6370 Charger & Backlight (exact C17S electrical limits come from lk_main_dtb + dtbo)
+# Power, MT6357 + MT6370 Charger & Backlight:
+# - DT-driven (lk_main_dtb + c17s.dtbo): lk_charger limits, bat_gm30 fuel gauge,
+#   mt6370_pmu_dts/bled backlight, subpmic_pmu I2C bus (I2C5).
+# - Compiled LK-stage driver defaults (matched to factory /proc/pl_lk L1223-L1375):
+#   mt6370_pmu_charger.c (mivr=4500mV, aicr=500mA, cv=4350mV, ichg=500mA, wdt=1,
+#   ilim=0, jeita=0), mt_battery.h (NTC10 16.9k pullup @ 1.8V), mtk_battery.h (3450mV).
 MTK_KERNEL_POWER_OFF_CHARGING = yes
 MTK_CHARGER_NEW_ARCH := yes
 MTK_PUMP_EXPRESS_PLUS_SUPPORT := yes

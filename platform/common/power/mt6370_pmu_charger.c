@@ -965,7 +965,8 @@ static struct mt6370_pmu_charger_info g_mt6370_pmu_charger_info = {
 	.i2c_log_level = INFO,
 	.hidden_mode_cnt = 0,
 	.vendor_id = 0x00,
-	.mivr = 4400,
+	/* C17S factory LK (/proc/pl_lk L1250): mivr=4500mV (I2CW[0x16]=0x0D) */
+	.mivr = 4500,
 	.aicr = 500,
 	.cv = 4350,
 	/* Set ichg 500mA for vsys overshoot */
