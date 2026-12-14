@@ -1,0 +1,113 @@
+PROJECT BLACK BOXX — LK ELF SYMBOL, SECURITY, KEY & MEMORY-MAP AUDIT
+====================================================================
+
+Build Identity Tag : lokmat_c17s-9f45930-20261212220135 (embedded in lk_raw.bin: True)
+
+1. Required C17S Functional Symbols (21/21 PASS):
+  [PASS] lk_st7701S_V3_480X640_dsi_vdo_lcm_drv      0x48091424 (D)
+  [PASS] mt6370_chg_probe                           0x48045db8 (T)
+  [PASS] mt6370_bled_probe                          0x48046400 (T)
+  [PASS] mtk_charger_init                           0x48044a88 (T)
+  [PASS] load_vfy_boot                              0x4804d340 (T)
+  [PASS] avb_slot_verify                            0x4804b2cc (T)
+  [PASS] avb_hal_verify_public_key                  0x480471d8 (T)
+  [PASS] g_avb_key                                  0x480ae41c (D)
+  [PASS] load_dtbo_buffer                           0x480248dc (T)
+  [PASS] parse_dtbo_tbl                             0x480246b8 (T)
+  [PASS] lk_dtb_init                                0x4803acc0 (T)
+  [PASS] recovery_check_command_trigger             0x4801e254 (W)
+  [PASS] recovery_set_fastboot_cmd                  0x4801e17c (T)
+  [PASS] jumparch64_smc                             0x48028e90 (T)
+  [PASS] target_fdt_firmware                        0x48003f78 (T)
+  [PASS] load_scp                                   0x48019fa4 (T)
+  [PASS] load_spm                                   0x48046bec (T)
+  [PASS] ccci_load_modem_image                      0x48029910 (T)
+  [PASS] fastboot_init                              0x48022b24 (T)
+  [PASS] fastboot_oem_lock_disabled                 0x48028e50 (T)
+  [PASS] cmd_oem_dump_log                           0x48023574 (T)
+
+2. Forbidden Persistent-Write / OTP / Bloat Symbols (21/21 PASS, wiite/nrf52 syms=0):
+  [PASS] ABSENT: set_avb_otp_ver
+  [PASS] ABSENT: sec_otp_ver_update
+  [PASS] ABSENT: anti_rollback_write_hal
+  [PASS] ABSENT: enable_anti_rollback_v2_framework
+  [PASS] ABSENT: sec_rollback_check
+  [PASS] ABSENT: efuse_runtime_blow
+  [PASS] ABSENT: efuse_runtime_internal_blow
+  [PASS] ABSENT: efuse_write_macro
+  [PASS] ABSENT: mmc_rpmb_write_data
+  [PASS] ABSENT: nt35695_fhd_dsi_vdo_truly_rt5081_lcm_drv
+  [PASS] ABSENT: nt35695B_fhd_dsi_vdo_auo_rt5081_lcm_drv
+  [PASS] ABSENT: cmd_oem_usb2jtag
+  [PASS] ABSENT: cmd_oem_ultra_flash
+  [PASS] ABSENT: cmd_oem_ap_jtag
+  [PASS] ABSENT: fastboot_oem_lock
+  [PASS] ABSENT: fastboot_oem_lock_chk
+  [PASS] ABSENT: lock_warranty
+  [PASS] ABSENT: create_persist_area
+  [PASS] ABSENT: avb_hal_write_to_partition
+  [PASS] ABSENT: avb_hal_write_persistent_value
+  [PASS] ABSENT: Batt_VoltToPercent_Table
+
+3. Cryptographic Root Key Verification (PASS):
+   - Project AVB RSA-2048 modulus SHA-256 : 7c2bf630a9f8e31170d928d814c69a4123a63f7c2fbfdb14773251cb2e5763b2
+   - Project modulus occurrences in lk_raw: 2 (offsets ['0x90ee4', '0xae41c'] -> g_avb_key & g_oemkey)
+   - g_avb_key @ 0x480ae41c exact match : True
+   - Stock AOSP/factory avbkey.h matches  : 0 (MUST BE 0)
+   - Stock factory oemkey.h matches       : 0 (MUST BE 0)
+   - Private keys inside repo/bundle      : 0 (strictly isolated in local_keys/)
+
+4. Memory Map & Interval Non-Overlap Audit (PASS):
+   - LK ELF _end = 0x48155e54 (within 4 MiB MEMBASE 0x48000000..0x48400000: True, free heap ~2,793,900 B)
+   - Overlapping intervals across 24 DRAM regions: 0
+     (none — all 24 regions strictly disjoint)
+
+   Region Table:
+     kernel_decompressed   : 0x040080000 .. 0x047880000 (size 0x07800000 / 125,829,120 B)
+     dtb_kernel            : 0x047880000 .. 0x047900000 (size 0x00080000 /    524,288 B)
+     ram_console           : 0x047c80000 .. 0x047c90000 (size 0x00010000 /     65,536 B)
+     pstore                : 0x047c90000 .. 0x047d70000 (size 0x000e0000 /    917,504 B)
+     minirdump             : 0x047d70000 .. 0x047d80000 (size 0x00010000 /     65,536 B)
+     atf_reserved          : 0x047d80000 .. 0x047dd0000 (size 0x00050000 /    327,680 B)
+     pl_bootarg            : 0x047dd0000 .. 0x047fd0000 (size 0x00200000 /  2,097,152 B)
+     lk_membase_4mb        : 0x048000000 .. 0x048400000 (size 0x00400000 /  4,194,304 B)
+     scratch_128mb         : 0x048b00000 .. 0x050b00000 (size 0x08000000 / 134,217,728 B)
+     ramdisk_64mb          : 0x051b00000 .. 0x055b00000 (size 0x04000000 / 67,108,864 B)
+     spm_reserved          : 0x077ff0000 .. 0x078000000 (size 0x00010000 /     65,536 B)
+     ccci_ccb              : 0x078000000 .. 0x079600000 (size 0x01600000 / 23,068,672 B)
+     md_smem_ncache        : 0x07a000000 .. 0x07a170000 (size 0x00170000 /  1,507,328 B)
+     logo_db_pa            : 0x07eae0000 .. 0x07fae0000 (size 0x01000000 / 16,777,216 B)
+     framebuffer           : 0x07fae0000 .. 0x07ff00000 (size 0x00420000 /  4,325,376 B)
+     sspm_reserved         : 0x07ff00000 .. 0x07ffc0000 (size 0x000c0000 /    786,432 B)
+     log_store             : 0x07ffc0000 .. 0x080000000 (size 0x00040000 /    262,144 B)
+     md1_ccci_256mb        : 0x08e000000 .. 0x09e000000 (size 0x10000000 / 268,435,456 B)
+     scp_reserved          : 0x09f900000 .. 0x09ff00000 (size 0x00600000 /  6,291,456 B)
+     ccci_tag_mem          : 0x09fff0000 .. 0x0a0000000 (size 0x00010000 /     65,536 B)
+     avb_heap_100mb        : 0x0b9bbf000 .. 0x0bffbf000 (size 0x06400000 / 104,857,600 B)
+     atf_log_reserved      : 0x0bffbf000 .. 0x0bffff000 (size 0x00040000 /    262,144 B)
+     dramc_rk0             : 0x0bffff000 .. 0x0c0000000 (size 0x00001000 /      4,096 B)
+     dramc_rk1             : 0x1bffff000 .. 0x1c0000000 (size 0x00001000 /      4,096 B)
+
+5. Linux 4.9 ARM64 Boot Protocol Handoff Audit:
+{
+  "boot_linux_fdt_calls_arch_disable_ints": true,
+  "arch_disable_ints_sets_cpsr_irq_mask": true,
+  "handoff_order_ints_uninit_cache_mmu_jump64": true,
+  "platform_uninit_present": true,
+  "arch_disable_cache_present": true,
+  "arch_disable_mmu_present": true,
+  "platform_sec_post_init_present": true,
+  "jumparch64_smc_present": true,
+  "dtb_8byte_aligned_0x47880000": true,
+  "dtb_under_2mib_limit": true
+}
+
+6. Compiler Warnings Classification:
+   - Total warnings across full build : 37
+   - Warnings in C17S-authored/modified files : 0 (PASS if 0)
+   - Upstream MT6765 baseline warnings: 37 (pre-existing upstream warnings; per-flag breakdown below)
+     * -Wimplicit-function-declaration : 15
+     * untagged                        : 13
+     * -Wsign-compare                  : 5
+     * -Wunused-variable               : 3
+     * -Wcomment                       : 1

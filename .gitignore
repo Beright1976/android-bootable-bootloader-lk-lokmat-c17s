@@ -1,6 +1,30 @@
 build-*/
 out/
+out_*/
 *.o
 *.d
 *.a.tmp
+*.elf
+*.map
+*.sym
+*.size
+lk.bin
+lk_raw.bin
 LK_BRINGUP_SESSION_HANDOFF.md
+
+# Private keys & secrets (MUST NEVER BE COMMITTED)
+*.key
+*.pk8
+*.p12
+*.jks
+local_keys/
+*private*.pem
+
+# Test harness runtime outputs & device identifiers
+runs/
+hwparam.json
+**/__pycache__/
+*.py[cod]
+*.swp
+*~
+.DS_Store

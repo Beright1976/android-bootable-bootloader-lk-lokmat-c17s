@@ -1,0 +1,18 @@
+PROJECT BLACK BOXX — LK HOST-SIDE NEGATIVE & MUTATION TEST SUITE
+================================================================
+
+Passed: 13/13  |  Failed: 0
+
+  [PASS] MKIMG_bad_magic_rejected
+  [PASS] MKIMG_bad_ext_magic_rejected
+  [PASS] MKIMG_truncated_payload_rejected
+  [PASS] MKIMG_invalid_alignment_rejected
+  [PASS] MKIMG_missing_list_end_rejected
+  [PASS] MKIMG_trailing_garbage_rejected
+  [PASS] MKIMG_oversized_partition_rejected
+  [PASS] DTB_corrupt_magic_rejected
+  [PASS] DTB_size_mismatch_rejected
+  [PASS] AVB_key_mutation_and_stock_key_rejected
+  [PASS] BCB_fastbootd_2048_containment_and_vendor_space_guard
+  [PASS] Private_key_non_leakage_check
+  [PASS] AVB_hashtree_RESTART_mode_and_structural_error_propagation

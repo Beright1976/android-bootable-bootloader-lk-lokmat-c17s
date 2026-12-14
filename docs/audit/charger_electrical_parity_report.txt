@@ -1,0 +1,32 @@
+PROJECT BLACK BOXX — LK-STAGE CHARGER, MT6370 & BATTERY ELECTRICAL PARITY AUDIT
+=============================================================================
+
+Evidence Sources:
+  - Factory LK live runtime log : Digital Twin 06_proc_pl_lk.txt (L1161-L1375)
+  - Factory LK binary           : extracted_partitions/lk.bin (mt6370_chg_probe 1.1.2_MTK)
+  - Replacement LK binary       : out_lk_c17s/audit_bundle/lk_raw.bin (mt6370_chg_probe 1.1.6_MTK)
+  - Merged LK Device Tree       : lk_main_dtb.dtb + c17s.dtbo (lk_charger, bat_gm30, mt6370_pmu_dts)
+
+1. MT6370 Sub-PMIC Charger Initialization (Compiled Constants Verified in lk_raw.bin @ 0x0ae340):
+   Parameter       | Factory LK (/proc/pl_lk)          | Replacement LK (compiled) | Status
+   ----------------|-----------------------------------|---------------------------|-------
+   I2C Bus ID      | I2C5 (DT subpmic_pmu id = 5)      | I2C5 (DT override active) | MATCH
+   Charger WDT     | en = 1 (I2CW[0x1D] = 0xD2)        | mt6370_enable_wdt(true)   | MATCH
+   IINLMTSEL       | 2 = AICR (I2CW[0x12] = 0x0B)      | MT6370_IINLMTSEL_AICR (2) | MATCH
+   HW ILIM         | en = 0 (I2CW[0x13] = 0x22)        | mt6370_enable_ilim(false) | MATCH
+   HW JEITA        | en = 0 (I2CW[0x20] = 0x00)        | mt6370_enable_jeita(false)| MATCH
+   MIVR            | 4500 mV (I2CW[0x16] = 0x0D)       | .mivr = 4500 (binary OK)  | MATCH (aligned from 4400)
+   AICR            | 500 mA  (I2CW[0x13] = 0x22)       | .aicr = 500  (binary OK)  | MATCH
+   CV (bat voreg)  | 4350 mV (I2CW[0x14] = 0x5A)       | .cv   = 4350 (binary OK)  | MATCH
+   ICHG            | 500 mA  (I2CW[0x17] = 0x10)       | .ichg = 500  (binary OK)  | MATCH
+   ICHG_DIS_CHG    | 2000 mA (factory struct +0x70)    | .ichg_dis_chg = 2000      | MATCH
+   CHG_EN          | true    (factory struct +0x74=1)  | .chg_en = 1  (binary OK)  | MATCH
+
+2. Fuel Gauge, NTC Thermistor & Low-Battery Thresholds (mt_battery.h / mtk_battery.h / DT):
+   - UNIT_FGCURRENT          : 314331 (factory L1281: 314331) -> MATCH
+   - NTC Thermistor          : BAT_NTC_10=1, RBAT_PULL_UP_R=16900, RBAT_PULL_UP_VOLT=1800
+                               (factory L1283-L1284: 10000/8315 @ 25/30C, pullup 16900/1800) -> MATCH
+   - BATTERY_LOWVOL_THRESOLD : 3450 mV (factory L1350: check VBAT with 3450 mV) -> MATCH
+   - DT lk_charger           : vchrmax=6500, vchrmin=4000, vfast=3000, usb=500, ac=2050/3200,
+                               nac=500, cdp=1500, ta=3000, pd=500, temp=50/45/0 -> MATCH (factory L1223)
+   - Dead target/cust_battery.h : REMOVED from target/lokmat_c17s/ and mtk_charger.c (0 unused tables).

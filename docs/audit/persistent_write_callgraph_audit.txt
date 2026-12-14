@@ -1,0 +1,55 @@
+PROJECT BLACK BOXX — PERSISTENT-WRITE & SECURITY-STATE CALL-GRAPH AUDIT
+=======================================================================
+
+1. Approved Project Black Boxx Security Policy (Applied to LK Build):
+   - Bootloader Lock State  : Permanently UNLOCKED (ORANGE Verified Boot state, truthful reporting)
+   - Relock Command         : DISABLED (fastboot flashing lock -> fastboot_oem_lock_disabled FAIL)
+   - AVB 2.0                : Retained (project RSA-2048 key, dm-verity/cmdline/FDT metadata),
+                              strictly READ-ONLY persistent value parsing (PROJECT_BLACK_BOXX_READONLY_PERSIST)
+   - AVB Hashtree Mode      : AVB_HASHTREE_ERROR_MODE_RESTART (compiled enum #1, verified in lk.lst
+                              <get_hash_tree_error_mode>); compatible with write_persistent_value == NULL
+                              in libavb/avb_slot_verify.c. Structural/IO/OOM/INVALID_ARGUMENT errors
+                              are NOT masked in unlocked mode.
+   - Anti-Rollback          : Intentionally DISABLED (MTK_SECURITY_ANTI_ROLLBACK=no, no OTP/eFuse/RPMB writes)
+                              so historical & experimental research kernels/firmware remain bootable.
+
+2. Call-Graph Verification (Extracted Directly from Compiled lk.lst):
+  - partition_write                  present=True  direct_callers=['recovery_set_fastboot_cmd', 'sec_dev_write_wrapper', 'set_env_with_area']
+  - partition_write_prot_set         present=True  direct_callers=['set_write_protect']
+  - sec_set_device_lock              present=True  direct_callers=['fastboot_oem_unlock']
+  - sp_swotp_set                     present=True  direct_callers=['sec_enc_seccfg']
+  - sp_swotp_clean                   present=True  direct_callers=['sec_enc_seccfg']
+  - create_persist_area              present=False direct_callers=[]
+  - avb_hal_write_to_partition       present=False direct_callers=[]
+  - avb_hal_write_persistent_value   present=False direct_callers=[]
+  - fastboot_oem_lock                present=False direct_callers=[]
+  - fastboot_oem_lock_disabled       present=True  direct_callers=[]
+  - set_env_with_area                present=True  direct_callers=['set_env']
+  - set_env                          present=True  direct_callers=['boot_linux_fdt', 'boot_mode_select', 'fastboot_oem_unlock', 'plat_apply_platform_setting', 'set_ccb_gear_val.constprop.3', 'set_off_mode_charge_status', 'set_scp_log_thru_ap_uart', 'set_scp_status']
+
+3. Behavioral Proof of Retained Symbols:
+   - sp_swotp_set / sp_swotp_clean (libsec.a(seccfg.o)):
+       Disassembly proves these call SEJ_SWOTP_Set / SEJ_SWOTP_Clear which write ONLY to
+       volatile SEJ hardware AES engine key registers (0x1000a060..0x1000a07c) while decrypting
+       seccfg in RAM. Zero eFuse MMIO (0x11c5xxxx) or persistent flash writes occur.
+   - partition_write_prot_set (write_protect.c):
+       MTK_UFS_OTP is undefined (WP_PERMANENT is NOT compiled). Only temporary WP_POWER_ON
+       (type=1, cleared automatically on reset) is applied to preloader, sec1..tee2/super
+       (NORMAL_BOOT), and seccfg (all boots, matching factory /proc/pl_lk L1621).
+   - partition_write direct callers (3 total):
+       * recovery_set_fastboot_cmd : ONLY reachable via explicit 'fastboot reboot fastboot';
+         strictly contained to 2,048-byte bootloader_message [0..2047] with exact-length check.
+       * set_env_with_area (-> para @ CFG_ENV_RW_OFFSET=0x20000, size=0x4000; never touches
+         seccfg, BCB [0..2047], or boot partitions):
+           - Normal-boot factory-compatible modem CCB gear list:
+             plat_apply_platform_setting / set_ccb_gear_val -> set_env("md1_ccb_gear_list", ...)
+             (exact parity with factory /proc/pl_lk L7863).
+           - Conditional boot-state cleanup (only when non-zero/set):
+             boot_linux_fdt (clears hibboot/resume), boot_mode_select (clears REBOOT_META_FLAG).
+           - First-time off-mode-charge env default: set_off_mode_charge_status.
+           - Explicit fastboot commands: fastboot_oem_unlock, cmd_oem_scp_status,
+             cmd_oem_scp_log_thru_ap_uart, cmd_oem_off_mode_charge.
+       * sec_dev_write_wrapper     : ONLY reachable via explicit 'fastboot flashing unlock' or
+         seccfg corruption recovery inside libsec.a; relock caller fastboot_oem_lock is ABSENT.
+   - Normal Boot AVB Path (boot_linux_from_storage -> load_vfy_boot):
+       ZERO calls to create_persist_area, avb_hal_write_to_partition, or OTP/eFuse writers.

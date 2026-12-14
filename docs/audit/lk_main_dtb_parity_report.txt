@@ -1,0 +1,103 @@
+PROJECT BLACK BOXX — LK_MAIN_DTB PARITY & CONSUMPTION AUDIT
+===========================================================
+
+Factory lk_main_dtb : 89545 B (sha256=16249ee8f473d94c13222256bad4299b5194759e6b0a6b33ecf7104ac90dc0b6)
+Clean   lk_main_dtb : 88991 B (sha256=731f7fbfa9ffa345d65f867f2a732c50d8dfccad93b82309c88a3fe647a90d51)
+
+1. LK-Consumed Hardware & Electrical Nodes Check:
+  [PASS] gpio_controller       : in_base_dtb=True, in_merged_lk_dtb=True
+  [PASS] keypad                : in_base_dtb=True, in_merged_lk_dtb=True
+  [PASS] mt6370_pmu_dts        : in_base_dtb=True, in_merged_lk_dtb=True
+  [PASS] lk_charger            : in_base_dtb=True, in_merged_lk_dtb=True
+  [PASS] bat_gm30              : in_base_dtb=True, in_merged_lk_dtb=True
+  [PASS] subpmic_pmu           : in_base_dtb=False, in_merged_lk_dtb=True
+  [PASS] lcd_backlight         : in_base_dtb=False, in_merged_lk_dtb=True
+  [PASS] sleep_spm             : in_base_dtb=True, in_merged_lk_dtb=True
+  [PASS] emi                   : in_base_dtb=True, in_merged_lk_dtb=True
+  [PASS] scp                   : in_base_dtb=True, in_merged_lk_dtb=True
+  [PASS] reserved_memory       : in_base_dtb=True, in_merged_lk_dtb=True
+  [PASS] chosen                : in_base_dtb=True, in_merged_lk_dtb=True
+
+2. Removed ODM / Wiite Ghost Nodes Check:
+  [PASS] ABSENT in clean lk_main_dtb: wiite_con
+  [PASS] ABSENT in clean lk_main_dtb: wiite_corp
+  [PASS] ABSENT in clean lk_main_dtb: chr_stat
+  [PASS] ABSENT in clean lk_main_dtb: gse_1
+  [PASS] ABSENT in clean lk_main_dtb: heart {
+
+3. Full Semantic Diff (factory lk_main_dtb vs clean lk_main_dtb, phandle renumbering stripped):
+--- /tmp/tmpg1b_ru31/1.dts	2026-12-12 22:04:02.557175226 -0600
++++ /tmp/tmpg1b_ru31/2.dts	2026-12-12 22:04:02.561175325 -0600
+@@ -128,7 +128,6 @@
+ 		camsys = "/camsys@1a000000";
+ 		charger = "/charger";
+ 		chosen = "/chosen";
+-		chr_stat = "/chr_stat";
+ 		clk26m = "/clocks/clk26m";
+ 		clk32k = "/clocks/clk32k";
+ 		consys = "/consys@18002000";
+@@ -154,8 +153,6 @@
+ 		goodix_fp = "/fingerprint";
+ 		gpio = "/gpio@10005000";
+ 		gpio_usage_mapping = "/gpio";
+-		gse_1 = "/gse_1";
+-		heart = "/heart";
+ 		i2c0 = "/i2c0@11007000";
+ 		i2c1 = "/i2c1@11008000";
+ 		i2c2 = "/i2c2@11009000";
+@@ -288,8 +285,6 @@
+ 		uart0 = "/serial@11020000";
+ 		uart1 = "/serial@11030000";
+ 		venc_gcon = "/venc_gcon@17000000";
+-		wiite_con = "/wiite_con";
+-		wiite_corp = "/wiite_corp";
+ 	};
+ 
+ 	accdet {
+@@ -688,9 +683,6 @@
+ 		kaslr-seed = <0x00 0x00>;
+ 	};
+ 
+-	chr_stat {
+-	};
+-
+ 	clocks {
+ 
+ 		clk26m {
+@@ -1543,20 +1535,12 @@
+ 		compatible = "mediatek,mt6765-gpufreq";
+ 	};
+ 
+-	gse_1 {
+-		compatible = "mediatek,gse_1-eint";
+-	};
+-
+ 	hacc@1000a000 {
+ 		compatible = "mediatek,hacc";
+ 		interrupts = <0x00 0xbd 0x08>;
+ 		reg = <0x00 0x1000a000 0x00 0x1000>;
+ 	};
+ 
+-	heart {
+-		compatible = "mediatek,hrs_dts";
+-	};
+-
+ 	i2c0@11007000 {
+ 		aed = <0x1a>;
+ 		clock-div = <0x05>;
+@@ -3622,13 +3606,4 @@
+ 		interrupts = <0x00 0x10c 0x08>;
+ 		reg = <0x00 0x18000000 0x00 0x100000>;
+ 	};
+-
+-	wiite_con {
+-		compatible = "wiite,wiite_con";
+-	};
+-
+-	wiite_corp {
+-		compatible = "wiite,wiite_corp";
+-		status = "disabled";
+-	};
+ };
+\ No newline at end of file
+

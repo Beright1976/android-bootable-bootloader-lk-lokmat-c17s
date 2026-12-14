@@ -1,0 +1,53 @@
+PROJECT BLACK BOXX — PRELOADER & MKIMG PRE-IMPLEMENTATION SAFETY GATE REPORT
+============================================================================
+
+1. Retained Factory Preloader -> LK ABI Contract (Verified from /proc/pl_lk & boot0):
+   - Preloader partition   : mmcblk0boot0 / mmcblk0boot1 (241,844 B GFH carved, sha256=5b8d5cdde09297f8f59571d02426dd4a93206cc44d4ff01e779a53608def4fd1)
+   - LK Load & Entry Addr  : 0x48000000 (MEMBASE=0x48000000, MEMSIZE=0x00400000 = 4 MiB)
+   - LK Vector 0 Match     : Factory=0xea000007, Ours=0xea000007 (MATCH)
+   - Preloader ATAG Addr   : 0x47eada80 (bootarg_size=0x169e, parsed by dram_init() in platform.c)
+   - Execution Handoff     : Preloader -> ATF (tee1 @ 0x47D805C0) -> ARM32 LK @ 0x48000000
+   - DRAM Configuration    : 6 GiB (mblock[0]=0x40000000+0x80000000, mblock[1]=0xC0000000+0x100000000)
+
+2. Preloader Security Enforcement & Trust Boundary (Verified from /proc/pl_lk, efuse_dump, sec_policy.c):
+   - Hardware eFuse SBC    : 0x11C50060 bit 1 = 0 (idx 0x1F = 0x00000000; /proc/pl_lk: 'hw sbc: 0')
+   - Preloader SW SBC      : ROM_INFO sw sbc=0x11 -> [SEC_POLICY] sboot_state = 0x1
+   - Unlocked Device State : seccfg lock_state = 0x3 (LKS_UNLOCK) -> sec_sbcen_unlock_policy (config4)
+   - Effective Preloader Rule (Unlocked):
+       VERIFY_LK_POLICY_4 = 0 -> [PART] img_auth_required = 0
+       Preloader loads unsigned MKIMG 'lk' directly to 0x48000000 without OEM cert1/cert2.
+       LK loads unsigned MKIMG 'lk_main_dtb' from partition 'lk' without OEM cert1/cert2.
+   - Preloader Binary Proof (disassembled directly from C17S_FACTORY_mmcblk0boot0.bin):
+       * get_vfy_policy @ 0x00227840 selects g_policy_map[idx] byte +23 (sbcen_unlock) when
+         sboot_state==1 && lock_state==3 (LKS_UNLOCK), and byte +22 (sbcen_lock) otherwise.
+       * g_policy_map @ 0x0023a71c (file off 0x3980c), entry [02] ('lk'):
+         sbcdis_lock=1, sbcdis_unlock=0, sbcen_lock=3 (hash+sig!), sbcen_unlock=0 (no verify!).
+       * bldr_load_lk @ 0x0021c8b8 checks GPT active bits (lk.active vs lk2.active):
+         loads 'lk2' ONLY when lk.active==0 && lk2.active!=0; does NOT auto-fallback on runtime
+         crash or corrupt 'lk' header.
+   - CRITICAL SECURITY & RELOCK ARCHITECTURE (Project Black Boxx Approved Disposition):
+       Because retained factory preloader reports sboot_state = 0x1 and sbcen_lock = 3:
+         (a) Black Boxx is intentionally a PERMANENTLY UNLOCKED (ORANGE) research platform.
+             'fastboot flashing lock' is DISABLED in compiled code (returns explicit FAIL;
+             fastboot_oem_lock / fastboot_oem_lock_chk / sec_set_device_lock(1) are ABSENT).
+         (b) Hardware-rooted trust claims CANNOT be made above the factory preloader boundary
+             because hw sbc = 0 and factory preloader is unauthenticated by hardware eFuse.
+         (c) True independent brick recovery does NOT rely on automatic lk2 fallback — it is
+             provided by MediaTek BROM / mtkclient ('usbdl_vfy_da:disabled',
+             '[BLDR] Tool connection is unlocked'), which operates independently of LK.
+
+3. Recovery & Brick-Prevention Policy:
+   - GPT 'lk'  : start sector 929792 (0x01c600000), 2048 sectors (1,048,576 B)
+   - GPT 'lk2' : start sector 931840 (0x01c700000), 2048 sectors (1,048,576 B)
+   - Policy    : Flash ONLY 'lk' on bring-up. Keep factory 'lk2' (sha256=3860c8857554284a...)
+                 completely untouched on-device, and retain verified factory lk.bin for
+                 immediate BROM / mtkclient restoration at sector 929792 if needed.
+
+4. Compound MKIMG Container Verification (out_lk_c17s/audit_bundle/lk.bin):
+   - Total Partition Image : 1048576 B (exact 2048 sectors, limit=1,048,576 B)
+   - Used Payload + Headers: 805728 B
+   - Free Zero Headroom    : 242848 B
+   - Header Parity Check   : Generated 'lk' 512-byte MKIMG header == ./scripts/mkimage output (BYTE-EXACT)
+   - Entries:
+     [00] @0x000000 name=lk           dsize= 715708 (0xaebbc) maddr=0xffffffff mode=0xffffffff list_end=0 align=16 sha256=59483b8822e032d7b8a4165b800a0128f57f06a327b9913d2804fe89cea009cf
+     [01] @0x0aedc0 name=lk_main_dtb  dsize=  88991 (0x15b9f) maddr=0xffffffff mode=0xffffffff list_end=1 align=16 sha256=731f7fbfa9ffa345d65f867f2a732c50d8dfccad93b82309c88a3fe647a90d51
